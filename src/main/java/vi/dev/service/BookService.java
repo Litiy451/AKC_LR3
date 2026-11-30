@@ -33,6 +33,14 @@ public class BookService {
                 .orElseThrow(() -> new NotFoundException("Книга не найдена или уже удалена"));
     }
 
+    @Transactional(readOnly = true)
+    public List<Book> findByAuthorId(Integer authorId) {
+        if (!authorRepository.existsById(authorId)) {
+            throw new NotFoundException("Автор не найден или уже удалён");
+        }
+        return bookRepository.findByAuthorIdWithAuthor(authorId);
+    }
+
     public Book create(Book book, Integer authorId) {
         book.setId(null);
         book.setAuthor(requireAuthor(authorId));

@@ -16,6 +16,14 @@ public interface BookRepository extends JpaRepository<Book, Integer> {
     @Query("SELECT b FROM Book b JOIN FETCH b.author WHERE b.id = :id")
     Optional<Book> findByIdWithAuthor(@Param("id") Integer id);
 
+    @Query("SELECT b FROM Book b JOIN FETCH b.author WHERE b.author.id = :authorId ORDER BY b.title")
+    List<Book> findByAuthorIdWithAuthor(@Param("authorId") Integer authorId);
+
+    @Query("SELECT b.author.id, COUNT(b) FROM Book b GROUP BY b.author.id")
+    List<Object[]> countGroupedByAuthor();
+
+    long countByAuthorId(Integer authorId);
+
     boolean existsByIsbnAndIdNot(String isbn, Integer id);
 
     boolean existsByIsbn(String isbn);
