@@ -8,6 +8,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
 import vi.dev.entity.Author;
 import vi.dev.entity.Book;
 import vi.dev.service.AuthorService;
@@ -17,6 +19,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -339,6 +342,43 @@ class RestApiTest {
                                 + author.getId() + "</authorId></book>"))
                 .andExpect(status().isConflict())
                 .andExpect(xpath("/error/status").string("409"));
+    }
+
+    @Test
+    void textXmlAcceptGivesXmlWithStylesheet() throws Exception {
+        String body = mvc.perform(get("/api/authors").accept(MediaType.TEXT_XML))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_XML))
+                .andExpect(xpath("/authors/author").nodeCount(greaterThanOrEqualTo(7)))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(body.contains("<?xml-stylesheet"), body);
+    }
+
+    @Test
+    void textXmlContentTypeIsAccepted() throws Exception {
+        mvc.perform(post("/api/authors")
+                        .contentType(MediaType.TEXT_XML).accept(MediaType.TEXT_XML)
+                        .content("<author><firstName>Текст</firstName><lastName>Иксмлов</lastName></author>"))
+                .andExpect(status().isCreated())
+                .andExpect(xpath("/author/lastName").string("Иксмлов"));
+    }
+
+    @Test
+    void methodNotAllowedHasAllowHeader() throws Exception {
+        mvc.perform(delete("/api/authors").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string("Allow", containsString("GET")))
+                .andExpect(header().string("Allow", containsString("POST")))
+                .andExpect(jsonPath("$.status").value(405));
+    }
+
+    @Test
+    void authorBooksCarryAuthorData() throws Exception {
+        mvc.perform(get("/api/authors/{id}/books", author.getId()).accept(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.authorId").value(author.getId()))
+                .andExpect(jsonPath("$.authorName").value("Иван Рестов"));
+        mvc.perform(get("/api/books").accept(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.authorName").doesNotExist());
     }
 
     @Test

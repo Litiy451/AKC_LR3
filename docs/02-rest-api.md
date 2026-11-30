@@ -27,13 +27,14 @@
 | 204 No Content | успешный DELETE, тела нет |
 | 400 Bad Request | ошибка валидации полей, нечитаемое тело, нечисловой `id` в пути, не указан или не существует `authorId` у книги |
 | 404 Not Found | автор или книга с таким `id` не найдены, неизвестный URI |
+| 405 Method Not Allowed | метод не поддерживается для URI; заголовок `Allow` перечисляет допустимые методы |
 | 406 Not Acceptable | `Accept` не допускает ни JSON, ни XML |
 | 409 Conflict | книга с таким ISBN уже существует |
 | 415 Unsupported Media Type | `Content-Type` тела не JSON и не XML |
 
 ## Форматы
 
-- Входные и выходные данные: `application/json` и `application/xml`. Формат запроса задаётся `Content-Type`, формат ответа — `Accept`.
+- Входные и выходные данные: `application/json` и `application/xml` (а также `text/xml`). Формат запроса задаётся `Content-Type`, формат ответа — `Accept`.
 - Без `Accept` (например, `curl`) ответ — JSON. Если `Accept` содержит `text/html`/`application/xhtml+xml`/`application/xml`, а JSON явно не запрошен (браузер), возвращается XML, который браузер преобразует через XSL (задания 4–6).
 - Ошибка возвращается в том же формате, который запросил клиент.
 - Поля со значением `null` в ответ не включаются.
@@ -161,7 +162,21 @@ JSON: `{"books": [ {…}, {…} ]}`. XML:
 </books>
 ```
 
-`GET /api/authors/{id}/books` возвращает то же представление `books`.
+`GET /api/authors/{id}/books` возвращает то же представление `books`, дополненное необязательными полями автора `authorId` и `authorName` (они есть и у пустого списка; в `GET /api/books` их нет):
+
+```json
+{ "authorId": 1, "authorName": "Лев Толстой", "books": [ {…} ] }
+```
+
+```xml
+<books>
+  <authorId>1</authorId>
+  <authorName>Лев Толстой</authorName>
+  <book>…</book>
+</books>
+```
+
+XSL использует `authorName` для заголовка страницы «Книги автора: …».
 
 ### Ошибка
 

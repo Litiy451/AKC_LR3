@@ -126,16 +126,27 @@ class XslTransformTest {
     @Test
     void authorBooks() throws Exception {
         String html = transform(fetchXml("/api/authors/" + author.getId() + "/books"));
-        assertContains(html, "Книга для XSL", "XSL-0001", "Иван Трансформов",
+        assertContains(html, "Книги автора: Иван Трансформов", "Книга для XSL", "XSL-0001",
                 "href=\"/api/books/" + book.getId() + "\"",
                 "href=\"/api/authors/" + author.getId() + "\"",
                 "href=\"/api/authors\"", "href=\"/api/books\"");
     }
 
     @Test
+    void emptyAuthorBooksStillShowsAuthorInTitle() throws Exception {
+        Author lonely = new Author();
+        lonely.setFirstName("Пётр");
+        lonely.setLastName("Безкнижный");
+        lonely = authorService.create(lonely);
+        String html = transform(fetchXml("/api/authors/" + lonely.getId() + "/books"));
+        assertContains(html, "Книги автора: Пётр Безкнижный", "Книг пока нет",
+                "href=\"/api/authors/" + lonely.getId() + "\"");
+    }
+
+    @Test
     void booksList() throws Exception {
         String html = transform(fetchXml("/api/books"));
-        assertContains(html, "<table", "Война и мир", "Лев Толстой", "Книга для XSL",
+        assertContains(html, "<h1>Книги</h1>", "<table", "Война и мир", "Лев Толстой", "Книга для XSL",
                 "href=\"/api/books/" + book.getId() + "\"",
                 "href=\"/api/authors\"", "href=\"/api/books\"");
     }

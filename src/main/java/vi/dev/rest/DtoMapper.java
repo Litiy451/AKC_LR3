@@ -40,7 +40,11 @@ final class DtoMapper {
     }
 
     static BookListDto toBookListDto(List<Book> books) {
-        return new BookListDto(books.stream().map(DtoMapper::toDto).toList());
+        return new BookListDto(null, null, books.stream().map(DtoMapper::toDto).toList());
+    }
+
+    static BookListDto toBookListDto(Author author, List<Book> books) {
+        return new BookListDto(author.getId(), author.getFullName(), books.stream().map(DtoMapper::toDto).toList());
     }
 
     static Book toEntity(BookDto dto, Integer id) {

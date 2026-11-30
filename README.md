@@ -47,11 +47,19 @@ psql -h localhost -U library -d library -f db/02-data.sql   # 6 авторов �
 
 Параметры подключения — `src/main/resources/application.properties`.
 
+Для автотестов нужна отдельная база `library_test` (рабочая `library` тестами не затрагивается):
+
+```bash
+psql -d postgres -f db/00-create-test-db.sql   # роль library и база library_test (суперпользователь)
+```
+
+Схему и тестовые данные в `library_test` тесты создают сами при старте (`src/test/resources/db/test-schema-data.sql`).
+
 ## Запуск
 
 ```bash
 mvn spring-boot:run     # приложение на http://localhost:8080
-mvn test                # тесты (используют реальную БД, каждый тест откатывается)
+mvn test                # тесты (база library_test, каждый тест откатывается)
 ```
 
 ## REST API
@@ -76,7 +84,7 @@ mvn test                # тесты (используют реальную БД
 
 - Вход — по `Content-Type`, выход — по `Accept`: `application/json` или `application/xml`.
 - Без `Accept` (например, `curl`) и при `Accept: */*` — JSON.
-- Если `Accept` содержит `application/xml`, а JSON не запрошен выше (как у браузера: `text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8`), — XML.
+- Допускается и `text/xml`. Если `Accept` содержит `application/xml`, а JSON не запрошен выше (как у браузера: `text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8`), — XML.
 - Каждый XML-ответ (в том числе ошибка) начинается с `<?xml version="1.0" encoding="UTF-8"?>` и `<?xml-stylesheet type="text/xsl" href="/xsl/library.xsl"?>`; JSON не затрагивается. Файл `.xsl` отдаётся с типом `application/xml`.
 
 ### Примеры curl: JSON
@@ -142,7 +150,9 @@ curl -H 'Accept: application/xml' http://localhost:8080/api/books/99999
 
 ## Тесты
 
-- `RestApiTest` — CRUD в JSON и XML, ошибки 400/404/406/409/415;
+Тесты работают с PostgreSQL-базой `library_test` (`src/test/resources/application.properties`): при старте контекста схема пересоздаётся и заполняется теми же 6 авторами и 12 книгами, каждый тест выполняется в транзакции и откатывается. Перед первым запуском создайте базу: `psql -d postgres -f db/00-create-test-db.sql`.
+
+- `RestApiTest` — CRUD в JSON и XML (в т. ч. `text/xml`), ошибки 400/404/405/406/409/415;
 - `XmlStylesheetTest` — наличие объявления XML и `xml-stylesheet` в XML-ответах (и отсутствие в JSON);
-- `ContentNegotiationTest` — браузерный `Accept` даёт XML, без `Accept` — JSON;
+- `ContentNegotiationTest` — браузерный `Accept` даёт `application/xml`, без `Accept` — JSON;
 - `XslTransformTest` — реальные XML-ответы прогоняются через `library.xsl` (`javax.xml.transform`), проверяются данные и ссылки навигации.

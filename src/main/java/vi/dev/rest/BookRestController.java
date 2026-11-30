@@ -19,7 +19,8 @@ import java.net.URI;
 
 @RestController
 @RequestMapping(path = "/api/books",
-        produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+        produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE,
+                MediaType.TEXT_XML_VALUE})
 public class BookRestController {
 
     private final BookService bookService;
@@ -38,7 +39,8 @@ public class BookRestController {
         return DtoMapper.toDto(bookService.findById(id));
     }
 
-    @PostMapping(consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+    @PostMapping(consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE,
+            MediaType.TEXT_XML_VALUE})
     public ResponseEntity<BookDto> create(@Valid @RequestBody BookDto body) {
         Book created = bookService.create(DtoMapper.toEntity(body, null), body.authorId());
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -46,7 +48,8 @@ public class BookRestController {
         return ResponseEntity.created(location).body(DtoMapper.toDto(created));
     }
 
-    @PutMapping(path = "/{id}", consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+    @PutMapping(path = "/{id}", consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE,
+            MediaType.TEXT_XML_VALUE})
     public BookDto update(@PathVariable Integer id, @Valid @RequestBody BookDto body) {
         return DtoMapper.toDto(bookService.update(DtoMapper.toEntity(body, id), body.authorId()));
     }

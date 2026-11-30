@@ -114,7 +114,15 @@
 
     <xsl:template match="/books">
         <xsl:call-template name="page">
-            <xsl:with-param name="title">Книги</xsl:with-param>
+            <xsl:with-param name="title">
+                <xsl:choose>
+                    <xsl:when test="authorName">
+                        <xsl:text>Книги автора: </xsl:text>
+                        <xsl:value-of select="authorName"/>
+                    </xsl:when>
+                    <xsl:otherwise>Книги</xsl:otherwise>
+                </xsl:choose>
+            </xsl:with-param>
             <xsl:with-param name="content">
                 <xsl:choose>
                     <xsl:when test="book">
@@ -156,6 +164,9 @@
                     </xsl:otherwise>
                 </xsl:choose>
                 <p class="actions">
+                    <xsl:if test="authorId">
+                        <a href="/api/authors/{authorId}">Об авторе</a>
+                    </xsl:if>
                     <a href="/api/authors">← Все авторы</a>
                 </p>
             </xsl:with-param>
